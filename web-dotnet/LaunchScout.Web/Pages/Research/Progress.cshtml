@@ -1,0 +1,114 @@
+@page "{id:int}"
+@model LaunchScout.Web.Pages.Research.ProgressModel
+@{
+    ViewData["Title"] = "Research in progress";
+    var r = Model.Research;
+}
+
+<div class="mb-3">
+    <div class="ls-kicker">Research #@r.Id</div>
+    <h2 class="fw-bold" style="color: var(--ls-maroon)">@r.BusinessIdea</h2>
+    <div class="text-muted small">@r.Domain &middot; @r.City &middot; @r.TargetCustomer</div>
+</div>
+
+<div class="ls-card mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Crew progress</h6>
+        <span id="statusBadge" class="badge bg-secondary">@r.Status</span>
+    </div>
+    <div class="ls-pipeline" id="pipeline">
+        @for (var i = 0; i < LaunchScout.Web.Pages.Research.ProgressModel.Agents.Length; i++)
+        {
+            <div class="ls-agent" data-agent="@LaunchScout.Web.Pages.Research.ProgressModel.Agents[i]">
+                <div class="ls-agent-num">0@(i + 1)</div>
+                <div class="fw-semibold">@LaunchScout.Web.Pages.Research.ProgressModel.Agents[i]</div>
+                <div class="ls-agent-state">Waiting</div>
+            </div>
+        }
+    </div>
+    <div id="failBox" class="alert alert-danger mt-3 mb-0 @(r.Status == ResearchStatus.Failed ? "" : "d-none")">
+        <strong>The research failed.</strong> <span id="failMsg">@r.Error</span>
+        <div class="mt-2"><a asp-page="/Index" class="btn btn-sm btn-outline-danger">Try again</a></div>
+    </div>
+</div>
+
+<div class="ls-card">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">Live agent log</h6>
+        <span class="text-muted small" id="stepCount">@Model.Steps.Count steps</span>
+    </div>
+    <div class="ls-log" id="log">
+        @foreach (var s in Model.Steps)
+        {
+            <div><span class="ls-log-time">@DateTime.SpecifyKind(s.Timestamp, DateTimeKind.Utc).ToLocalTime().ToString("HH:mm:ss")</span> <span class="ls-log-agent">[@s.AgentName]</span> @s.Message</div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const agents = @Json.Serialize(LaunchScout.Web.Pages.Research.ProgressModel.Agents);
+            const statusUrl = "@Url.Page("/Research/Progress", "Status", new { id = r.Id })";
+            const reportUrl = "@Url.Page("/Research/Report", new { id = r.Id })";
+            let lastSeq = @(Model.Steps.Count == 0 ? 0 : Model.Steps.Max(s => s.Sequence));
+            let current = @Json.Serialize(r.CurrentAgent);
+            let status = "@r.Status";
+
+            const log = document.getElementById("log");
+            const badge = document.getElementById("statusBadge");
+
+            function renderPipeline() {
+                const idx = agents.indexOf(current);
+                document.querySelectorAll(".ls-agent").forEach((el, i) => {
+                    el.classList.remove("active", "done");
+                    const state = el.querySelector(".ls-agent-state");
+                    if (status === "Completed" || (idx >= 0 && i < idx)) {
+                        el.classList.add("done"); state.textContent = "Done";
+                    } else if (i === idx && (status === "Running" || status === "Queued")) {
+                        el.classList.add("active"); state.textContent = "Working...";
+                    } else {
+                        state.textContent = status === "Failed" && i === idx ? "Stopped" : "Waiting";
+                    }
+                });
+                badge.textContent = status;
+                badge.className = "badge " + ({ Completed: "bg-success", Failed: "bg-danger", Running: "bg-primary" }[status] || "bg-secondary");
+            }
+
+            function addStep(s) {
+                const line = document.createElement("div");
+                const t = document.createElement("span"); t.className = "ls-log-time"; t.textContent = s.time;
+                const a = document.createElement("span"); a.className = "ls-log-agent"; a.textContent = " [" + s.agent + "] ";
+                line.append(t, a, document.createTextNode(s.message));
+                log.appendChild(line);
+            }
+
+            async function poll() {
+                try {
+                    const res = await fetch(statusUrl + "&after=" + lastSeq, { headers: { "Accept": "application/json" } });
+                    if (res.ok) {
+                        const data = await res.json();
+                        const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+                        data.steps.forEach(s => { addStep(s); lastSeq = Math.max(lastSeq, s.seq); });
+                        if (nearBottom) log.scrollTop = log.scrollHeight;
+                        document.getElementById("stepCount").textContent = lastSeq + " steps";
+                        status = data.status;
+                        current = data.currentAgent || current;
+                        renderPipeline();
+                        if (status === "Completed") { setTimeout(() => location.href = reportUrl, 1200); return; }
+                        if (status === "Failed") {
+                            document.getElementById("failMsg").textContent = data.error || "";
+                            document.getElementById("failBox").classList.remove("d-none");
+                            return;
+                        }
+                    }
+                } catch (e) { /* network blip: keep polling */ }
+                setTimeout(poll, 2000);
+            }
+
+            log.scrollTop = log.scrollHeight;
+            renderPipeline();
+            if (status !== "Failed") poll();
+        })();
+    </script>
+}

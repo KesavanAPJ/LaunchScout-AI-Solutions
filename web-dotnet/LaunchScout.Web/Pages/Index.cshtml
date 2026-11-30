@@ -1,0 +1,110 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "New research";
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="ls-hero mb-3">
+            <div class="ls-kicker">Competitor research crew</div>
+            <h1>Who are you up against?</h1>
+            <p class="text-muted mb-0">
+                Four AI agents research the market for your business idea and write a competitor report
+                with prices, customer complaints, the market gap and a 30-day launch plan, with every claim linked to its source.
+            </p>
+        </div>
+
+        <form method="post" class="ls-card">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="Input.BusinessIdea" class="form-label fw-semibold"></label>
+                <textarea asp-for="Input.BusinessIdea" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Input.BusinessIdea" class="text-danger small"></span>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="Input.Domain" class="form-label fw-semibold"></label>
+                    <select asp-for="Input.Domain" class="form-select" asp-items="@(new SelectList(IndexModel.Domains))"></select>
+                    <span asp-validation-for="Input.Domain" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Input.City" class="form-label fw-semibold"></label>
+                    <input asp-for="Input.City" class="form-control" />
+                    <span asp-validation-for="Input.City" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Input.TargetCustomer" class="form-label fw-semibold"></label>
+                <input asp-for="Input.TargetCustomer" class="form-control" />
+                <span asp-validation-for="Input.TargetCustomer" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Input.KnownCompetitors" class="form-label fw-semibold"></label>
+                <input asp-for="Input.KnownCompetitors" class="form-control" placeholder="Leave blank, or list names separated by commas" />
+                <span asp-validation-for="Input.KnownCompetitors" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-ls px-4" id="startBtn">Start research</button>
+            <span class="text-muted small ms-2">A run usually takes 3 to 8 minutes.</span>
+        </form>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="ls-card mb-3">
+            <h6 class="fw-bold mb-2">AI service status</h6>
+            @if (Model.Health is null)
+            {
+                <div class="alert alert-warning py-2 mb-0 small">
+                    The Python AI service is not reachable. Start it with
+                    <code>uvicorn app.main:app --port 8000</code> in <code>ai-service</code>.
+                </div>
+            }
+            else
+            {
+                <ul class="list-unstyled small mb-0">
+                    <li><span class="badge bg-success">Online</span></li>
+                    <li class="mt-2"><strong>Model:</strong> @Model.Health.Model</li>
+                    <li><strong>Web search:</strong> @Model.Health.SearchProvider</li>
+                    <li>
+                        <strong>Gemini key:</strong>
+                        @if (Model.Health.GeminiKeyLoaded)
+                        {
+                            <span class="text-success">loaded</span>
+                        }
+                        else
+                        {
+                            <span class="text-danger">missing, add GEMINI_API_KEY to ai-service/.env</span>
+                        }
+                    </li>
+                </ul>
+            }
+        </div>
+
+        <div class="ls-card">
+            <h6 class="fw-bold mb-3">The crew</h6>
+            <ol class="small mb-0 ps-3">
+                <li class="mb-2"><strong>Market Researcher</strong>: finds 3 to 5 real competitors with prices and channels (web search + page reader).</li>
+                <li class="mb-2"><strong>Review Analyst</strong>: finds what their customers praise and complain about.</li>
+                <li class="mb-2"><strong>Strategy Analyst</strong>: builds the comparison matrix, the market gap and positioning.</li>
+                <li><strong>Report Writer</strong>: writes the 6-section report with numbered sources.</li>
+            </ol>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelector("form").addEventListener("submit", function (e) {
+            if (window.jQuery && $(this).valid && !$(this).valid()) return;
+            const btn = document.getElementById("startBtn");
+            btn.disabled = true;
+            btn.textContent = "Starting the crew...";
+        });
+    </script>
+}

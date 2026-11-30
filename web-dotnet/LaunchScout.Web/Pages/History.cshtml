@@ -1,0 +1,61 @@
+@page
+@model HistoryModel
+@{
+    ViewData["Title"] = "History";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <div class="ls-kicker">Saved in SQL Server</div>
+        <h2 class="fw-bold mb-0" style="color: var(--ls-maroon)">Research history</h2>
+    </div>
+    <a asp-page="/Index" class="btn btn-ls">New research</a>
+</div>
+
+@if (Model.Rows.Count == 0)
+{
+    <div class="ls-card text-center text-muted py-5">
+        No research yet. <a asp-page="/Index">Start your first one</a>.
+    </div>
+}
+else
+{
+    <div class="ls-card p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>#</th><th>Business idea</th><th>Domain</th><th>City</th><th>Status</th><th>Competitors</th><th>Started</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <td>@row.Id</td>
+                            <td style="max-width: 360px">
+                                @if (row.Status == ResearchStatus.Completed)
+                                {
+                                    <a asp-page="/Research/Report" asp-route-id="@row.Id" class="fw-semibold">@row.BusinessIdea</a>
+                                }
+                                else
+                                {
+                                    <a asp-page="/Research/Progress" asp-route-id="@row.Id">@row.BusinessIdea</a>
+                                }
+                            </td>
+                            <td>@row.Domain</td>
+                            <td>@row.City</td>
+                            <td><span class="badge status-badge @HistoryModel.BadgeClass(row.Status)">@row.Status</span></td>
+                            <td>@(row.Status == ResearchStatus.Completed ? row.CompetitorCount.ToString() : "-")</td>
+                            <td class="small text-muted">@HistoryModel.Local(row.CreatedAt)</td>
+                            <td>
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@row.Id"
+                                      onsubmit="return confirm('Delete research #@row.Id and its report?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

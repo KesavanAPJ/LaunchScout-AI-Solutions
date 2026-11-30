@@ -1,0 +1,18 @@
+# LaunchScout AI service (FastAPI + CrewAI + Gemini)
+fastapi
+uvicorn[standard]
+pydantic
+python-dotenv
+
+# Multi-agent crew + ready-made tools (website scraper, file writer, optional Serper)
+crewai[tools]
+
+# Gemini support for CrewAI (via LiteLLM)
+google-genai
+
+# Free web search, no API key needed (used when SERPER_API_KEY is not set)
+ddgs
+
+# Markdown -> PDF for the report download
+markdown
+xhtml2pdf

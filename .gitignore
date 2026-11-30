@@ -1,0 +1,21 @@
+# Secrets
+.env
+appsettings.Development.local.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+ai-service/output/
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/

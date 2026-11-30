@@ -1,0 +1,89 @@
+@page "{id:int}"
+@model LaunchScout.Web.Pages.Research.ReportModel
+@{
+    ViewData["Title"] = "Competitor report";
+    var r = Model.Research;
+    var report = r.Report!;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+    <div>
+        <div class="ls-kicker">Research #@r.Id &middot; @DateTime.SpecifyKind(r.CompletedAt ?? r.CreatedAt, DateTimeKind.Utc).ToLocalTime().ToString("dd MMM yyyy, HH:mm")</div>
+        <h2 class="fw-bold mb-1" style="color: var(--ls-maroon)">@r.BusinessIdea</h2>
+        <div class="text-muted small">@r.Domain &middot; @r.City &middot; @r.TargetCustomer</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-ls btn-sm" asp-page-handler="Markdown" asp-route-id="@r.Id">Download .md</a>
+        <a class="btn btn-ls btn-sm" asp-page-handler="Pdf" asp-route-id="@r.Id">Download PDF</a>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.Error))
+{
+    <div class="alert alert-warning py-2">@Model.Error</div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="ls-highlight h-100">
+            <div class="ls-kicker mb-1">Market gap</div>
+            <div>@(string.IsNullOrWhiteSpace(report.MarketGap) ? "See section 3 of the report." : report.MarketGap)</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="ls-highlight h-100">
+            <div class="ls-kicker mb-1">Recommended positioning</div>
+            <div class="fw-semibold">@(string.IsNullOrWhiteSpace(report.Positioning) ? "See section 4 of the report." : report.Positioning)</div>
+        </div>
+    </div>
+</div>
+
+@if (r.Competitors.Count > 0)
+{
+    <div class="ls-card mb-3">
+        <h6 class="fw-bold mb-3">Competitor matrix <span class="text-muted fw-normal small">(structured data saved in SQL Server)</span></h6>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Competitor</th><th>Price</th><th>Channel</th><th>Strength</th><th>Weakness</th><th>Source</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in r.Competitors)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@c.Name</td>
+                            <td>@c.Price</td>
+                            <td>@c.Channel</td>
+                            <td>@c.Strength</td>
+                            <td>@c.Weakness</td>
+                            <td>
+                                @if (LaunchScout.Web.Pages.Research.ReportModel.IsSafeUrl(c.SourceUrl))
+                                {
+                                    <a href="@c.SourceUrl" target="_blank" rel="noopener noreferrer">link ↗</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">n/a</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<div class="ls-card ls-report mb-3">
+    @Html.Raw(Model.ReportHtml)
+</div>
+
+<details class="ls-card">
+    <summary class="fw-bold">Agent log (@Model.Steps.Count steps)</summary>
+    <div class="ls-log mt-3">
+        @foreach (var s in Model.Steps)
+        {
+            <div><span class="ls-log-time">@DateTime.SpecifyKind(s.Timestamp, DateTimeKind.Utc).ToLocalTime().ToString("HH:mm:ss")</span> <span class="ls-log-agent">[@s.AgentName]</span> @s.Message</div>
+        }
+    </div>
+</details>
